@@ -34,11 +34,11 @@ YouTube allows 100 searches a day by default. Pasting a link still works after t
 
 ## Step 3: Put the queue online
 
-- [ ] Create a free project at [supabase.com](https://supabase.com). Save the database password somewhere safe.
-- [ ] In its authentication settings, turn on **anonymous sign-ins** and raise their hourly limit to 500.
-- [ ] Add `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` to `.env` in the project folder. Don't use the secret key.
-- [ ] Run `npx supabase login` in your own terminal.
-- [ ] Ask Claude: "Supabase is ready. Set up the online database."
+- [x ] Create a free project at [supabase.com](https://supabase.com). Save the database password somewhere safe.
+- [ x] In its authentication settings, turn on **anonymous sign-ins** and raise their hourly limit to 500.
+- [x ] Add `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` to `.env` in the project folder. Don't use the secret key.
+- [x ] Run `npx supabase login` in your own terminal.
+- [ x] Ask Claude: "Supabase is ready. Set up the online database."
 
 ## Step 4: Put the guest page online
 
@@ -63,7 +63,11 @@ YouTube allows 100 searches a day by default. Pasting a link still works after t
 ## Notes for Claude
 
 - Ask before changing the online Supabase project or publishing anything.
-- `npm run test:backend` expects the stand-in search settings. With a real key in `supabase/functions/.env`, its search tests would fail and use up real searches. Give the tests their own settings before running them after Step 1.
+- `npm run test:backend` expects the stand-in search settings. With a real key in `supabase/functions/.env`, its search tests would fail and use up real searches. Give the tests their own settings before running them after Step 1.p
 - When setting up online, store only `YOUTUBE_API_KEY` as a Supabase secret. Never upload `YOUTUBE_API_BASE`.
 - `GUEST_URL` must be set in `.env` to the Cloudflare address before the online extension is built.
 - `tools/run_local.py` overrides the `.env` addresses, so it keeps working after going online.
+- The guest page is live at https://karaoke-queue-3ze.pages.dev (Cloudflare Pages project `karaoke-queue`). `karaoke-queue.pages.dev`, without `-3ze`, is someone else's site.
+- To publish guest page changes, run `npm run build -w web`, then `npx wrangler@4 pages deploy web/dist --project-name karaoke-queue --branch main`. Check first that `web/dist` contains no secrets or local addresses.
+- `wrangler pages project create` needed `--force`, because it otherwise tried Cloudflare Workers and failed. Publishing updates doesn't need it.
+- `tools/run_local.py` rebuilds the extension to use this Mac. To return to the online version, run `npm run build` and reload the extension.
