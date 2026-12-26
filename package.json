@@ -1,0 +1,21 @@
+{
+  "name": "karaoke-queue",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "extension",
+    "web"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w extension",
+    "build": "npm run build -w extension",
+    "test": "vitest run --project unit",
+    "typecheck": "npm run typecheck -w extension && npm run typecheck -w web",
+    "test:backend": "vitest run --project backend"
+  },
+  "devDependencies": {
+    "supabase": "^3.8.0",
+    "vitest": "^4.1.12"
+  }
+}

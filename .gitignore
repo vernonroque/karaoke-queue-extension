@@ -1,0 +1,29 @@
+# Secrets
+.env
+credentials.json
+token.json
+
+# Disposable intermediates
+.tmp/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# macOS
+.DS_Store
+
+# Node
+node_modules/
+.wxt/
+.output/
+dist/
+
+# Supabase local state and secrets
+supabase/.temp/
+supabase/.branches/
+supabase/functions/.env
+
+# Extension build
+extension/build/
