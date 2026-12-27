@@ -129,6 +129,9 @@ function Room({ joined, onGone }: { joined: Joined; onGone: () => void }) {
       <h2>Up next</h2>
       {error && <p className="error" role="alert">{error}</p>}
       {party?.queue.length === 0 && <p className="muted">The queue is empty. Add the first song!</p>}
+      {party?.fairTurns && party.queue.length > 0 && (
+        <p className="muted">Everyone gets a turn before anyone sings again.</p>
+      )}
       <ol className="list">
         {party?.queue.map((entry, index) => (
           <li key={entry.id}>

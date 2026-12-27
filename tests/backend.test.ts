@@ -55,6 +55,69 @@ describe('queue', () => {
     expect(await host.getParty(id)).toMatchObject({ current: null, queue: [], active: true });
   });
 
+  it('takes turns, and plays songs in the order shown', async () => {
+    const { host, id, guest } = await party();
+    const [ana, ben, caro] = await Promise.all([guest('Ana'), guest('Ben'), guest('Caro')]);
+    for (const p of [ana, ana, ana, ben, caro]) await p.addSong({ partyId: id, link: zoo });
+    const shown = (await ben.getParty(id))!.queue;
+    expect(shown.map((e) => e.singer)).toEqual(['Ana', 'Ben', 'Caro', 'Ana', 'Ana']);
+
+    const played: string[] = [];
+    let current: string | null = null;
+    for (let i = 0; i < 5; i++) {
+      await host.advance(id, current);
+      current = (await host.getParty(id))!.current!.id;
+      played.push(current);
+    }
+    expect(played).toEqual(shown.map((e) => e.id));
+  });
+
+  it('lets a latecomer join the current round without catching up', async () => {
+    const { host, id, guest } = await party();
+    const [ana, ben] = await Promise.all([guest('Ana'), guest('Ben')]);
+    for (let i = 0; i < 3; i++) await ana.addSong({ partyId: id, link: zoo });
+    await host.advance(id, null);
+    await host.advance(id, (await host.getParty(id))!.current!.id); // Ana's second song: round 2.
+    await ben.addSong({ partyId: id, link: zoo });
+    await ben.addSong({ partyId: id, link: zoo });
+    expect((await host.getParty(id))!.queue.map((e) => e.singer)).toEqual(['Ben', 'Ana', 'Ben']);
+  });
+
+  it('counts songs the host adds by singer name', async () => {
+    const { host, id } = await party();
+    for (const singer of ['Dave', 'dave ', 'Eve']) await host.addSong({ partyId: id, link: zoo, singer });
+    expect((await host.getParty(id))!.queue.map((e) => e.singer)).toEqual(['Dave', 'Eve', 'dave']);
+  });
+
+  it("moves only that singer's later songs up when one is removed", async () => {
+    const { host, id, guest } = await party();
+    const [ana, ben] = await Promise.all([guest('Ana'), guest('Ben')]);
+    const { entryId } = await ana.addSong({ partyId: id, link: zoo });
+    await ana.addSong({ partyId: id, link: zoo });
+    for (let i = 0; i < 2; i++) await ben.addSong({ partyId: id, link: zoo });
+    await ana.removeEntry(entryId);
+    expect((await host.getParty(id))!.queue.map((e) => e.singer)).toEqual(['Ana', 'Ben', 'Ben']);
+
+    const dave = await host.addSong({ partyId: id, link: zoo, singer: 'Dave' });
+    for (const singer of ['Dave', 'Eve', 'Eve']) await host.addSong({ partyId: id, link: zoo, singer });
+    await host.removeEntry(dave.entryId);
+    expect((await host.getParty(id))!.queue.map((e) => e.singer)).toEqual(['Ana', 'Ben', 'Dave', 'Eve', 'Ben', 'Eve']);
+  });
+
+  it('lets only the host switch fair turns off', async () => {
+    const { host, id, guest } = await party();
+    const [ana, ben] = await Promise.all([guest('Ana'), guest('Ben')]);
+    for (const p of [ana, ana, ben]) await p.addSong({ partyId: id, link: zoo });
+    await expect(ana.setFairTurns(id, false)).rejects.toThrow('Only the host');
+    await host.setFairTurns(id, false);
+    const off = (await ben.getParty(id))!;
+    expect(off.fairTurns).toBe(false);
+    expect(off.queue.map((e) => e.singer)).toEqual(['Ana', 'Ana', 'Ben']);
+    await host.advance(id, null);
+    await host.advance(id, (await host.getParty(id))!.current!.id);
+    expect((await host.getParty(id))!.current!.singer).toBe('Ana');
+  });
+
   it('pushes changes to a watching guest', async () => {
     const { host, id, guest } = await party();
     const ana = await guest('Ana');

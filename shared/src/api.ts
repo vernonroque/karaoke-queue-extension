@@ -42,7 +42,7 @@ export function createPartyApi(client: SupabaseClient) {
     await signIn();
     const { data, error } = await client
       .from('parties')
-      .select('id, code, host_id, ended_at, expires_at, queue_entries(id, singer, video_id, title, added_by, position, status)')
+      .select('id, code, host_id, ended_at, expires_at, fair_turns, queue_entries(id, singer, video_id, title, added_by, position, round, status)')
       .eq('id', partyId)
       .neq('queue_entries.status', 'done')
       .maybeSingle();
@@ -105,6 +105,8 @@ export function createPartyApi(client: SupabaseClient) {
     /** Pass the entry believed to be on stage, or null. Safe to repeat. */
     advance: (partyId: string, finished: string | null) =>
       rpc<void>('advance_party', { p_party_id: partyId, p_finished: finished }),
+    setFairTurns: (partyId: string, on: boolean) =>
+      rpc<void>('set_fair_turns', { p_party_id: partyId, p_on: on }),
     endParty: (partyId: string) => rpc<void>('end_party', { p_party_id: partyId }),
     addSong: (song: { partyId: string; link: string; title?: string; singer?: string }) =>
       invoke<{ entryId: string }>('add-song', song),

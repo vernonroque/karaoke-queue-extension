@@ -42,15 +42,15 @@ YouTube allows 100 searches a day by default. Pasting a link still works after t
 
 ## Step 4: Put the guest page online
 
-- [ ] Create a free [Cloudflare](https://dash.cloudflare.com/sign-up) account.
-- [ ] Ask Claude: "Publish the guest page to Cloudflare Pages."
-- [ ] Reload the extension, then scan the QR code with Wi-Fi turned off on your phone.
+- [x ] Create a free [Cloudflare](https://dash.cloudflare.com/sign-up) account.
+- [ x] Ask Claude: "Publish the guest page to Cloudflare Pages."
+- [ x] Reload the extension, then scan the QR code with Wi-Fi turned off on your phone.
 
 ## Step 5: Features still to build
 
 - [ ] Right-click a YouTube video on the Mac and choose **Add to karaoke queue**
 - [ ] Reorder the queue
-- [ ] Fair turns, so one person can't fill the queue
+- [x] Fair turns, so one person can't fill the queue
 
 ## Step 6: Before sharing it publicly or charging
 
@@ -70,4 +70,9 @@ YouTube allows 100 searches a day by default. Pasting a link still works after t
 - The guest page is live at https://karaoke-queue-3ze.pages.dev (Cloudflare Pages project `karaoke-queue`). `karaoke-queue.pages.dev`, without `-3ze`, is someone else's site.
 - To publish guest page changes, run `npm run build -w web`, then `npx wrangler@4 pages deploy web/dist --project-name karaoke-queue --branch main`. Check first that `web/dist` contains no secrets or local addresses.
 - `wrangler pages project create` needed `--force`, because it otherwise tried Cloudflare Workers and failed. Publishing updates doesn't need it.
+- After adding a database migration, apply it locally with `npx supabase migration up`, which keeps local data. `tools/run_local.py` doesn't do this for an existing database.
+- If adding songs fails locally with a 503 error after Docker restarts, run `docker start supabase_edge_runtime_karaoke-app`. That container may not restart with the others.
+- To test without spending YouTube searches, run `npm run test:backend -- -t '^(queue|access)'`.
+- When a change adds database columns, publish in this order: database, guest page, then extension. New pages fail against an older database.
+- To update the online database, run `npx supabase db push --dry-run --remote=ebynplxmfufxaugahxug`, check the list, then run it again with `--yes` instead of `--dry-run`. Without `--remote`, it only updates this Mac. Set `SUPABASE_DB_PASSWORD` to the exact text in `.env`: loading `.env` through the shell changes its special characters, and the login fails.
 - `tools/run_local.py` rebuilds the extension to use this Mac. To return to the online version, run `npm run build` and reload the extension.

@@ -92,6 +92,20 @@ function App() {
       {party && <JoinCode code={party.code} />}
 
       <h2>Up next</h2>
+      {party && (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={party.fairTurns}
+            disabled={busy}
+            onChange={(e) => {
+              const on = e.target.checked;
+              void run(() => getApi().setFairTurns(party.id, on));
+            }}
+          />
+          Take turns: one song each per round
+        </label>
+      )}
       {party?.queue.length === 0 && <p className="title">No songs in the queue.</p>}
       <ol>
         {party?.queue.map((entry) => (
