@@ -49,7 +49,7 @@ YouTube allows 100 searches a day by default. Pasting a link still works after t
 ## Step 5: Features still to build
 
 - [ ] Right-click a YouTube video on the Mac and choose **Add to karaoke queue**
-- [ ] Reorder the queue
+- [x] Reorder the queue
 - [x] Fair turns, so one person can't fill the queue
 
 ## Step 6: Before sharing it publicly or charging

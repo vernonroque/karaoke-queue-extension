@@ -102,6 +102,9 @@ export function createPartyApi(client: SupabaseClient) {
     joinParty: (code: string, name: string) =>
       rpc<string>('join_party', { p_code: code, p_name: name }),
     removeEntry: (entryId: string) => rpc<void>('remove_entry', { p_entry_id: entryId }),
+    /** Host only. Moves a waiting song one place; does nothing at either end of the queue. */
+    moveEntry: (entryId: string, up: boolean) =>
+      rpc<void>('move_entry', { p_entry_id: entryId, p_up: up }),
     /** Pass the entry believed to be on stage, or null. Safe to repeat. */
     advance: (partyId: string, finished: string | null) =>
       rpc<void>('advance_party', { p_party_id: partyId, p_finished: finished }),

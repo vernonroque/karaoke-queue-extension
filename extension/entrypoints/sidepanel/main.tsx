@@ -108,20 +108,37 @@ function App() {
       )}
       {party?.queue.length === 0 && <p className="title">No songs in the queue.</p>}
       <ol>
-        {party?.queue.map((entry) => (
+        {party?.queue.map((entry, index) => (
           <li key={entry.id}>
             <span>
               {entry.singer}
               <br />
               <span className="title">{entry.title}</span>
             </span>
-            <button
-              disabled={busy}
-              aria-label={`Remove ${entry.singer}'s song`}
-              onClick={() => run(() => getApi().removeEntry(entry.id))}
-            >
-              Remove
-            </button>
+            <span className="actions">
+              {/* Never truly disabled, so repeated clicks count and keyboard focus stays put. Moving past an end does nothing. */}
+              <button
+                aria-disabled={index === 0}
+                aria-label={`Move ${entry.singer}'s song up`}
+                onClick={() => run(() => getApi().moveEntry(entry.id, true))}
+              >
+                ↑
+              </button>
+              <button
+                aria-disabled={index === party.queue.length - 1}
+                aria-label={`Move ${entry.singer}'s song down`}
+                onClick={() => run(() => getApi().moveEntry(entry.id, false))}
+              >
+                ↓
+              </button>
+              <button
+                disabled={busy}
+                aria-label={`Remove ${entry.singer}'s song`}
+                onClick={() => run(() => getApi().removeEntry(entry.id))}
+              >
+                Remove
+              </button>
+            </span>
           </li>
         ))}
       </ol>

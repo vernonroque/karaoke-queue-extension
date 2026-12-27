@@ -118,6 +118,66 @@ describe('queue', () => {
     expect((await host.getParty(id))!.current!.singer).toBe('Ana');
   });
 
+  it('lets the host move songs, and plays them in the new order', async () => {
+    for (const fair of [true, false]) {
+      const { host, id } = await party();
+      await host.setFairTurns(id, fair);
+      const ids: string[] = [];
+      for (const singer of ['A', 'B', 'C', 'D']) {
+        ids.push((await host.addSong({ partyId: id, link: zoo, singer })).entryId);
+      }
+      const order = async () => (await host.getParty(id))!.queue.map((e) => e.singer).join('');
+      await host.moveEntry(ids[2]!, true);
+      expect(await order()).toBe('ACBD');
+      await host.moveEntry(ids[0]!, false);
+      expect(await order()).toBe('CABD');
+      // Already at the ends.
+      await host.moveEntry(ids[2]!, true);
+      await host.moveEntry(ids[3]!, false);
+      expect(await order()).toBe('CABD');
+      // Two quick clicks both count.
+      await Promise.all([host.moveEntry(ids[3]!, true), host.moveEntry(ids[3]!, true)]);
+      expect(await order()).toBe('CDAB');
+
+      let played = '';
+      let current: string | null = null;
+      for (let i = 0; i < 4; i++) {
+        await host.advance(id, current);
+        const stage = (await host.getParty(id))!.current!;
+        current = stage.id;
+        played += stage.singer;
+      }
+      expect(played).toBe('CDAB');
+    }
+  });
+
+  it('keeps a move into another round, while new songs still take turns', async () => {
+    const { host, id, guest } = await party();
+    const [ana, ben, caro, dan] = await Promise.all(['Ana', 'Ben', 'Caro', 'Dan'].map(guest));
+    await ana!.addSong({ partyId: id, link: zoo });
+    const second = await ana!.addSong({ partyId: id, link: zoo }); // Added before Ben's, but a round later.
+    for (const p of [ben!, caro!]) await p.addSong({ partyId: id, link: zoo });
+    await ben!.addSong({ partyId: id, link: zoo });
+    const order = async () => (await host.getParty(id))!.queue.map((e) => e.singer);
+    expect(await order()).toEqual(['Ana', 'Ben', 'Caro', 'Ana', 'Ben']);
+    await host.moveEntry(second.entryId, true);
+    expect(await order()).toEqual(['Ana', 'Ben', 'Ana', 'Caro', 'Ben']);
+    await dan!.addSong({ partyId: id, link: zoo });
+    expect(await order()).toEqual(['Ana', 'Ben', 'Ana', 'Caro', 'Dan', 'Ben']);
+    for (let i = 0; i < 3; i++) await host.moveEntry(second.entryId, false);
+    expect(await order()).toEqual(['Ana', 'Ben', 'Caro', 'Dan', 'Ben', 'Ana']);
+  });
+
+  it('sends one live update per move', async () => {
+    const { host, id } = await party();
+    let last = '';
+    for (const singer of ['A', 'B', 'C']) last = (await host.addSong({ partyId: id, link: zoo, singer })).entryId;
+    const version = async () => (await admin.from('parties').select('version').eq('id', id).single()).data!.version;
+    const before = await version();
+    await host.moveEntry(last, true);
+    expect(await version()).toBe(before + 1);
+  });
+
   it('pushes changes to a watching guest', async () => {
     const { host, id, guest } = await party();
     const ana = await guest('Ana');
@@ -155,10 +215,15 @@ describe('access', () => {
     expect((await host.getParty(id))!.queue[0]!.singer).toBe('Ana');
     await expect(ben.removeEntry(entryId)).rejects.toThrow('no longer be removed');
     await expect(ben.advance(id, null)).rejects.toThrow('Only the host');
+    await expect(ana.moveEntry(entryId, true)).rejects.toThrow('Only the host');
     await ben.endParty(id);
     expect((await host.getParty(id))!.active).toBe(true);
     await ana.removeEntry(entryId);
     expect((await host.getParty(id))!.queue).toEqual([]);
+
+    const onStage = await ana.addSong({ partyId: id, link: zoo });
+    await host.advance(id, null);
+    await expect(host.moveEntry(onStage.entryId, true)).rejects.toThrow('no longer be moved');
   });
 
   it('outsiders see nothing and nobody can write tables or call server functions', async () => {
